@@ -1,0 +1,19 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform.lock.hcl
+
+# Environment files
+.env
+*.env
+
+# Kubernetes local config
+.kube/
+kubeconfig
+
+# OS/editor files
+.DS_Store
+.vscode/
+.idea/
