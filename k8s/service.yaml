@@ -1,0 +1,13 @@
+# Expose the application to the internet using AWS LoadBalancer
+apiVersion: v1
+kind: Service
+metadata:
+  name: devops-app-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: devops-app
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80

@@ -1,0 +1,21 @@
+# Kubernetes Deployment for the application
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: devops-app
+  template:
+    metadata:
+      labels:
+        app: devops-app
+    spec:
+      containers:
+        - name: app
+          # Image will be replaced by CI/CD pipeline
+          image: nginx
+          ports:
+            - containerPort: 80
