@@ -8,10 +8,17 @@ resource "aws_iam_policy" "github_actions_deploy" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "ECRAccess"
+        Sid    = "ECRAuthToken"
         Effect = "Allow"
         Action = [
-          "ecr:GetAuthorizationToken",
+          "ecr:GetAuthorizationToken"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "ECRPushToAppRepositoryOnly"
+        Effect = "Allow"
+        Action = [
           "ecr:BatchCheckLayerAvailability",
           "ecr:CompleteLayerUpload",
           "ecr:InitiateLayerUpload",
@@ -19,15 +26,15 @@ resource "aws_iam_policy" "github_actions_deploy" {
           "ecr:UploadLayerPart",
           "ecr:DescribeRepositories"
         ]
-        Resource = "*"
+        Resource = aws_ecr_repository.app.arn
       },
       {
-        Sid    = "EKSAccess"
+        Sid    = "EKSDescribeCluster"
         Effect = "Allow"
         Action = [
           "eks:DescribeCluster"
         ]
-        Resource = "*"
+        Resource = module.eks.cluster_arn
       }
     ]
   })

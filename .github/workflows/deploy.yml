@@ -1,0 +1,71 @@
+# Secure CI/CD pipeline using GitHub OIDC.
+name: Deploy to AWS EKS
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-west-1
+  ECR_REPOSITORY: devops-oidc-demo-app
+  EKS_CLUSTER_NAME: devops-oidc-demo-eks
+  K8S_DEPLOYMENT_NAME: devops-app
+  K8S_CONTAINER_NAME: app
+
+jobs:
+  deploy:
+    name: Build and Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout repository code.
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Authenticate to AWS using GitHub OIDC.
+      # The IAM Role ARN is stored as a GitHub Actions secret.
+      - name: Configure AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Login Docker to Amazon ECR.
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Build and push Docker image to Amazon ECR.
+      - name: Build and push Docker image
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          IMAGE_URI=$ACCOUNT_ID.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${GITHUB_SHA}
+
+          docker build -t $IMAGE_URI ./app
+          docker push $IMAGE_URI
+
+          echo "IMAGE_URI=$IMAGE_URI" >> $GITHUB_ENV
+
+      # Configure kubectl to connect to the EKS cluster.
+      - name: Update kubeconfig
+        run: |
+          aws eks update-kubeconfig \
+            --region $AWS_REGION \
+            --name $EKS_CLUSTER_NAME
+
+      # Apply Kubernetes manifests.
+      - name: Apply Kubernetes manifests
+        run: |
+          kubectl apply -f k8s/
+
+      # Update the Kubernetes Deployment image and wait for rollout.
+      - name: Deploy new image
+        run: |
+          kubectl set image deployment/$K8S_DEPLOYMENT_NAME \
+            $K8S_CONTAINER_NAME=$IMAGE_URI
+
+          kubectl rollout status deployment/$K8S_DEPLOYMENT_NAME

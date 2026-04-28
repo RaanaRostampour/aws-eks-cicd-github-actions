@@ -14,3 +14,9 @@ variable "github_repo" {
   description = "GitHub repository name allowed to assume the AWS IAM role"
   type        = string
 }
+
+variable "github_branch" {
+  description = "GitHub branch allowed to assume the IAM role"
+  type        = string
+  default     = "master"
+}
